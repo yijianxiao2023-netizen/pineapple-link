@@ -3,385 +3,435 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Pineapple Link</title>
 <style>
 :root{--bg:#14231c;--panel:#1d3128;--line:#36523f;--ink:#f6f1dc;--dim:#a9bba9;--gold:#ffc83d;--bad:#ff8f70}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 h1{font-size:30px;margin:0;color:var(--gold)}
 h2{font-size:19px;margin:0 0 6px}
 p{margin:0 0 12px;color:var(--dim)}
+a{color:var(--gold)}
 section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:18px}
-button{font:inherit;font-weight:650;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:#294437;color:var(--ink);cursor:pointer}
-button.main{background:var(--gold);color:#2a2000;border-color:var(--gold)}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:650;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:#294437;cursor:pointer}
+button.main,button[aria-pressed=true]{background:var(--gold);color:#2a2000;border-color:var(--gold)}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-textarea,input[type=text]{width:100%;font:14px/1.45 ui-monospace,Menlo,monospace;background:#101c16;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px}
-textarea{height:84px;resize:vertical}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=text],input[type=password],select{background:#101c16;border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%}
+#code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
 label{display:block;margin:12px 0 6px;font-weight:600}
-label.inline{font-weight:400;color:var(--dim)}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
-.status{color:var(--gold);min-height:24px;margin:10px 0 0}
+label.inline{font-weight:400;display:flex;gap:9px;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.row>select{width:auto}
+.status{color:var(--gold);min-height:24px;margin:12px 0 0}
 .status.bad{color:var(--bad)}
-video{width:100%;background:#000;border-radius:10px;margin-top:12px;display:block}
-#log{list-style:none;margin:12px 0 0;padding:0}
-#log li{padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-canvas{width:100%;height:80px;background:#101c16;border-radius:9px;display:block;margin-top:12px}
+.secret{font:600 20px/1.4 ui-monospace,Menlo,monospace;color:var(--gold);overflow-wrap:anywhere;user-select:all}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+#games button{min-height:92px;display:flex;align-items:flex-end;text-align:left;overflow-wrap:anywhere}
+#stage{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9;margin-top:14px}
+#stage:fullscreen{border-radius:0;aspect-ratio:auto}
+#stage.on{cursor:none}
+#stage:focus{outline:3px solid var(--gold);outline-offset:2px}
+#stage:fullscreen:focus{outline:none}
+#video{width:100%;height:100%;object-fit:contain;display:block}
+#banner{background:#5c2417;color:#ffe3d8;border-radius:10px;padding:10px 14px;margin-top:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--dim)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
+<header>
 <h1>Pineapple Link</h1>
-<p>Screen streaming with no server, plus a wireless link made of sound.</p>
+<nav class="row" style="margin:0"><button id="tabPlay" aria-pressed="true">Play</button><button id="tabHost" aria-pressed="false">Host this computer</button></nav>
+</header>
 
-<section>
-<h2>Stream</h2>
-<p>Open this page on both computers. One shares, the other watches.</p>
-<label class="inline"><input type="checkbox" id="stun"> Computers are in different places (asks a public STUN server for your internet address)</label>
-<div class="row">
-<button class="main" id="host">Share from this computer</button>
-<button id="view">Watch on this computer</button>
-</div>
-<div id="steps" hidden>
-<div id="inBox"><label for="codeIn" id="inLabel"></label>
-<textarea id="codeIn" spellcheck="false"></textarea>
-<div class="row"><button class="main" id="useCode">Use this code</button></div></div>
-<div id="outBox" hidden><label for="codeOut" id="outLabel"></label>
-<textarea id="codeOut" readonly></textarea>
-<div class="row"><button id="copy">Copy code</button><button id="singCode">Send code by sound</button></div></div>
-</div>
-<div id="live" hidden>
-<p>Check number: <strong id="check" style="color:var(--ink)"></strong>. It must match on both screens before you share.</p>
-<div class="row"><button class="main" id="share">Share screen</button><button id="full" hidden>Full screen</button><button id="end">Disconnect</button></div>
-<video id="video" autoplay playsinline muted hidden></video>
-<p id="stats"></p>
-</div>
-<p class="status" id="status" role="status"></p>
+<div id="playView">
+<section id="pair">
+<h2>Play from your host computer</h2>
+<p>The game runs on the host. This computer shows the picture and sends your controls.</p>
+<p id="paired" hidden style="color:var(--gold)">Paired. Press Connect whenever the host is online. <button id="unpair">Forget this host</button></p>
+<div id="codeBox"><p>Open the pairing link from the host on this computer, or type its code here once.</p>
+<label for="code">Pairing code</label>
+<input id="code" type="text" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+<label class="inline"><input type="checkbox" id="remember" checked> Remember on this computer</label></div>
+<div class="row"><button class="main" id="connect">Connect</button><button id="wake">Wake host</button><button id="cancel" hidden>Cancel</button></div>
 </section>
+<section id="player" hidden>
+<div class="row" style="margin-top:0">
+<button class="main" id="full">Full screen</button>
+<button id="look" aria-pressed="false">Mouse look</button>
+<button id="esc">Send Esc</button>
+<select id="quality" aria-label="Picture quality"><option value="720">720p, less data</option><option value="1080" selected>1080p</option><option value="1440">1440p, home network</option></select>
+<button id="mute" aria-pressed="false">Mute</button>
+<button id="leave">Disconnect</button>
+</div>
+<div id="stage" tabindex="0" aria-label="Game picture. Click here to control the host."><video id="video" autoplay playsinline></video></div>
+<p id="stats" style="margin-top:10px"></p>
+</section>
+<p class="status" id="pstatus" role="status"></p>
+<section id="library" hidden>
+<h2>Games on the host</h2>
+<p>Pick one and the host opens it.</p>
+<div id="games"></div>
+</section>
+</div>
+
+<div id="hostView" hidden>
+<div id="banner" hidden><strong id="bannerText"></strong><button id="kick">Disconnect them</button></div>
+<section>
+<h2>Host this computer</h2>
+<p id="helperLine"></p>
+<div class="row"><button id="askPerm" hidden>Allow control in macOS</button></div>
+<label for="sound">Game sound</label>
+<select id="sound"><option value="">No sound</option><option value="share">Sound from what I share, if Chrome offers it</option></select>
+<div class="row"><button id="findSound">Find sound devices</button></div>
+<label class="inline"><input type="checkbox" id="allow"> Let the paired computer control this one</label>
+<div class="row"><button class="main" id="start">Share screen and go online</button><button id="stop" hidden>Stop hosting</button></div>
+<p class="status" id="hstatus" role="status"></p>
+</section>
+<section>
+<h2>Pair your other computer</h2><p id="linkNote" role="status" style="color:var(--gold)"></p>
+<p>Open the pairing link once on the computer you play from. After that, it connects with one click. Anyone who has the link can see this screen while you host, so treat it like a password.</p>
+<div class="row"><button class="main" id="copyLink">Copy pairing link</button><button id="showCode">Show code</button><button id="newCode">Make a new code</button></div>
+<div class="secret" id="hcode" hidden></div>
+<details><summary>Wake key, for the optional check-in service</summary><p>An admin pastes this when installing <code>pineapple_wake.py</code>. It can only wake this Mac.</p><div class="secret" id="wakeKey" style="font-size:14px"></div></details>
+</section>
+</div>
 
 <section>
-<h2>Sound link</h2>
-<p>Sends data through the speakers to another computer's microphone. No Wi-Fi, Bluetooth, or internet. Anyone in the room can pick it up, so don't send secrets.</p>
-<div class="row"><button class="main" id="listen">Start listening</button></div>
-<label for="msg">Message</label>
-<input type="text" id="msg" maxlength="120" value="hello from the sound link">
-<div class="row"><button id="send">Send by sound</button></div>
-<canvas id="scope" width="820" height="80" aria-hidden="true"></canvas>
-<p class="status" id="sstatus" role="status"></p>
-<ul id="log"></ul>
+<details style="margin:0"><summary>Connection settings</summary>
+<label for="signal">Introduction server</label><input type="text" id="signal" placeholder="wss://0.peerjs.com">
+<label for="turn">TURN relay, only if direct connections are blocked</label><input type="text" id="turn" placeholder="turn:relay.example.com:3478">
+<label for="turnUser">Relay user name</label><input type="text" id="turnUser" autocomplete="off">
+<label for="turnPass">Relay password</label><input type="password" id="turnPass" autocomplete="off">
+<div class="row"><button id="saveNet">Save</button><span id="netSaved" role="status"></span></div>
+</details>
 </section>
 </main>
 
 <script>
-/*CORE-START*/
-const SYM = 0.064, WIN = 0.0427, BASE = 1500, STEP = 70;
-const M1 = BASE, M2 = BASE + STEP * 33;
-const toneHi = n => BASE + STEP * (1 + n), toneLo = n => BASE + STEP * (17 + n);
+const $ = id => document.getElementById(id), enc = new TextEncoder(), dec = new TextDecoder();
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('pl.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('pl.' + k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem('pl.' + k); } catch {} } };
+const line = id => (t, bad) => { $(id).textContent = t; $(id).classList.toggle('bad', !!bad); };
+const psay = line('pstatus'), hsay = line('hstatus');
+const ABC = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+const clean = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const validCode = s => s.length === 20 && [...s].every(c => ABC.includes(c));
+const pretty = s => s.match(/.{5}/g).join('-');
+const makeCode = () => { let s = ''; while (s.length < 20) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 240) s += ABC[n % 30]; } return s; };
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+const b64 = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s); };
+const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
-function crc16(b) {
-  let c = 0xffff;
-  for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xffff; }
-  return c;
-}
-
-function encodeSound(payload, sr) {
-  const c = crc16(payload);
-  const bytes = [payload.length, payload.length ^ 0xa5, ...payload, c >> 8, c & 255];
-  const syms = [[M1], [M1], [M1], [M2], [M2], ...bytes.map(b => [toneHi(b >> 4), toneLo(b & 15)])];
-  const N = Math.round(SYM * sr), pad = Math.round(0.1 * sr), ramp = Math.round(0.003 * sr);
-  const out = new Float32Array(pad * 2 + N * syms.length);
-  syms.forEach((fs, k) => {
-    for (let i = 0; i < N; i++) {
-      const g = Math.min(1, i / ramp, (N - i) / ramp);
-      let v = 0;
-      for (const f of fs) v += Math.sin(2 * Math.PI * f * i / sr);
-      out[pad + k * N + i] = v * g * (fs.length > 1 ? 0.35 : 0.6);
-    }
-  });
-  return out;
-}
-
-function tonePower(x, at, len, f, sr, hann) {
-  const c = 2 * Math.cos(2 * Math.PI * f / sr);
-  let s1 = 0, s2 = 0, e = 1e-9;
-  for (let i = 0; i < len; i++) {
-    const v = x[at + i] * (hann ? 0.5 - 0.5 * Math.cos(2 * Math.PI * i / len) : 1);
-    e += v * v;
-    const s = v + c * s1 - s2; s2 = s1; s1 = s;
-  }
-  return 2 * (s1 * s1 + s2 * s2 - c * s1 * s2) / (e * len);
-}
-
-class SoundDecoder {
-  constructor(sr, onFrame, onBad) {
-    this.sr = sr; this.onFrame = onFrame; this.onBad = onBad || (() => {});
-    this.N = Math.round(SYM * sr); this.W = Math.round(WIN * sr);
-    this.buf = new Float32Array(0); this.start = -1;
-  }
-  push(chunk) {
-    const b = new Float32Array(this.buf.length + chunk.length);
-    b.set(this.buf); b.set(chunk, this.buf.length); this.buf = b;
-    while (this.step());
-  }
-  drop(n) { this.buf = this.buf.slice(n); }
-  readByte(k) {
-    const at = this.start + k * this.N + Math.round((this.N - this.W) * 0.7);
-    const pick = tone => {
-      let best = -1, bi = 0;
-      for (let n = 0; n < 16; n++) { const p = tonePower(this.buf, at, this.W, tone(n), this.sr, true); if (p > best) { best = p; bi = n; } }
-      return bi;
-    };
-    return pick(toneHi) << 4 | pick(toneLo);
-  }
-  step() {
-    const { N, sr } = this;
-    if (this.start < 0) {
-      if (this.buf.length < N * 8) return false;
-      if (tonePower(this.buf, 0, N, M1, sr) < 0.12) { this.drop(N >> 1); return true; }
-      let best = 0, at = 0;
-      for (let q = N; q <= N * 5; q += N >> 5) {
-        const s = Math.min(tonePower(this.buf, q - N, N, M1, sr), tonePower(this.buf, q, N, M2, sr));
-        if (s > best) { best = s; at = q; }
-      }
-      if (best < 0.08) { this.drop(N >> 1); return true; }
-      this.start = at + 2 * N;
-    }
-    if (this.buf.length < this.start + N * 2) return false;
-    const len = this.readByte(0);
-    if (!len || (len ^ 0xa5) !== this.readByte(1)) { this.drop(this.start); this.start = -1; this.onBad(); return true; }
-    if (this.buf.length < this.start + N * (len + 4)) return false;
-    const data = new Uint8Array(len);
-    for (let i = 0; i < len; i++) data[i] = this.readByte(2 + i);
-    const ok = (this.readByte(len + 2) << 8 | this.readByte(len + 3)) === crc16(data);
-    this.drop(this.start + N * (len + 4)); this.start = -1;
-    ok ? this.onFrame(data) : this.onBad();
-    return true;
-  }
-}
-
-function packSdp(sdp, isOffer) {
-  const get = k => sdp.match(new RegExp('a=' + k + ':([^\\r\\n]+)'))[1];
-  const str = s => [s.length, ...[...s].map(c => c.charCodeAt(0))];
-  const fp = get('fingerprint').split(' ')[1].split(':').map(h => parseInt(h, 16));
-  const cands = [];
-  for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gi)) {
-    const flag = m[3].toLowerCase() === 'srflx' ? 2 : 0, port = [m[2] >> 8, m[2] & 255];
-    const id = m[1].replace(/\.local$/i, '').replace(/-/g, '');
-    if (/^[0-9a-f]{32}$/i.test(id)) cands.push([1 | flag, ...port, ...id.match(/../g).map(h => parseInt(h, 16))]);
-    else if (/^\d+(\.\d+){3}$/.test(m[1]) && m[1] !== '0.0.0.0') cands.push([flag, ...port, ...m[1].split('.').map(Number)]);
-  }
-  cands.sort((a, b) => (b[0] & 2) - (a[0] & 2));
-  const use = cands.slice(0, 5);
-  if (!use.length) throw Error('No usable network connection found. Join a Wi-Fi network or plug in a cable.');
-  return new Uint8Array([isOffer ? 0x51 : 0x52, ...str(get('ice-ufrag')), ...str(get('ice-pwd')), ...fp, use.length, ...use.flat()]);
-}
-
-function unpackSdp(b) {
-  let p = 1;
-  const isOffer = b[0] === 0x51;
-  if (!isOffer && b[0] !== 0x52) throw Error('That is not a Pineapple Link code.');
-  const need = n => { if (p + n > b.length) throw Error('That code is cut off. Copy all of it.'); };
-  const take = n => { need(n); const r = [...b.slice(p, p + n)]; p += n; return r; };
-  const str = () => { const s = String.fromCharCode(...take(take(1)[0])); if (!/^[A-Za-z0-9+\/]+$/.test(s)) throw Error('That code is damaged.'); return s; };
-  const hex = a => a.map(x => x.toString(16).padStart(2, '0'));
-  const ufrag = str(), pwd = str(), fp = hex(take(32)).join(':').toUpperCase(), count = take(1)[0], lines = [];
-  for (let i = 0; i < count; i++) {
-    const [f, hi, lo] = take(3), port = hi << 8 | lo;
-    const host = f & 1 ? hex(take(16)).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') + '.local' : take(4).join('.');
-    const pri = f & 2 ? 1677729535 - i : 2113937151 - i;
-    lines.push(`a=candidate:${i + 1} 1 udp ${pri} ${host} ${port} typ ${f & 2 ? 'srflx raddr 0.0.0.0 rport 0' : 'host'}`);
-  }
-  const sdp = ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS',
-    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0', 'a=ice-ufrag:' + ufrag, 'a=ice-pwd:' + pwd,
-    'a=fingerprint:sha-256 ' + fp, 'a=setup:' + (isOffer ? 'actpass' : 'active'), 'a=mid:0', 'a=sctp-port:5000',
-    'a=max-message-size:262144', ...lines, ''].join('\r\n');
-  return { type: isOffer ? 'offer' : 'answer', sdp };
-}
-const toText = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const fromText = s => { try { return Uint8Array.from(atob(s.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); } catch { throw Error('That is not a Pineapple Link code.'); } };
-/*CORE-END*/
-
-const $ = id => document.getElementById(id);
-let pc, chan, role, codeBytes, statTimer, lastPing = 0;
-const say = (t, bad) => { $('status').textContent = t; $('status').classList.toggle('bad', !!bad); };
-const guard = fn => async () => { try { await fn(); } catch (e) { say(e.name === 'NotAllowedError' ? 'Permission was not given, so nothing is being shared.' : e.message, true); } };
-
-function reset() {
-  clearInterval(statTimer);
-  if (pc) { pc.getSenders().forEach(s => s.track && s.track.stop()); pc.onconnectionstatechange = null; pc.close(); }
-  pc = chan = null; codeBytes = null;
-  $('codeIn').value = $('codeOut').value = ''; $('video').srcObject = null;
-  for (const i of ['steps', 'live', 'video', 'full', 'outBox']) $(i).hidden = true;
-  $('inBox').hidden = false; $('stats').textContent = '';
-  $('host').disabled = $('view').disabled = $('stun').disabled = false;
-}
-
-function begin(r) {
-  reset(); role = r;
-  $('host').disabled = $('view').disabled = $('stun').disabled = true;
-  pc = new RTCPeerConnection({ iceServers: $('stun').checked ? [{ urls: 'stun:stun.l.google.com:19302' }] : [] });
-  const me = pc;
-  pc.onconnectionstatechange = () => {
-    if (me.connectionState === 'failed') say($('stun').checked ? 'Could not connect. Your networks may block direct connections, which needs a TURN relay.' : 'Could not connect. Put both computers on the same network, or tick the box above on both and start over.', true);
-    if (me.connectionState === 'disconnected') say('Connection lost. Trying to get it back…', true);
-    if (me.connectionState === 'connected' && chan && chan.readyState === 'open') say('Connected.');
-  };
-  pc.ondatachannel = e => setup(e.channel);
-  pc.ontrack = e => {
-    $('video').srcObject = e.streams[0] || new MediaStream([e.track]);
-    $('video').hidden = $('full').hidden = false; say('Watching.');
+async function identity(code) {
+  const raw = await crypto.subtle.digest('SHA-256', enc.encode('pl-key|' + code));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return {
+    code, host: 'pl' + (await sha('pl-host|' + code)).slice(0, 40), token: (await sha('pl-token|' + code)).slice(0, 24), wake: await sha('pl-wake|' + code),
+    async seal(kind, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(kind) }, key, enc.encode(JSON.stringify(obj))); return { iv: b64(iv), data: b64(c) }; },
+    async open(kind, p) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(p.iv), additionalData: enc.encode(kind) }, key, un64(p.data)))); }
   };
 }
 
+const net = () => store.get('net', {});
+function makePc() {
+  const n = net(), iceServers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+  if (n.turn) iceServers.push({ urls: n.turn, username: n.user || '', credential: n.pass || '' });
+  return new RTCPeerConnection({ iceServers });
+}
 const gathered = p => new Promise(ok => {
   if (p.iceGatheringState === 'complete') return ok();
-  const t = setTimeout(ok, 4000);
+  const t = setTimeout(ok, 3000);
   p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } });
 });
 
-async function showCode(label) {
-  say('Making a code…');
-  await gathered(pc);
-  codeBytes = packSdp(pc.localDescription.sdp, role === 'host');
-  $('codeOut').value = toText(codeBytes); $('outLabel').textContent = label; $('outBox').hidden = false;
+class Signal {
+  constructor(id, token, on) { Object.assign(this, { id, token, on, dead: false, wait: 1000 }); this.open(); }
+  open() {
+    const ws = this.ws = new WebSocket(`${net().signal || 'wss://0.peerjs.com'}/peerjs?key=peerjs&id=${this.id}&token=${this.token}&version=1.5.4`);
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.type === 'OPEN') { this.wait = 1000; this.beat = setInterval(() => ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); this.on('open'); }
+      else if (m.type === 'OFFER' || m.type === 'ANSWER') this.on(m.type.toLowerCase(), m.payload, m.src);
+    };
+    ws.onclose = () => { clearInterval(this.beat); if (this.dead) return; this.on('lost'); this.timer = setTimeout(() => this.open(), this.wait); this.wait = Math.min(30000, this.wait * 2); };
+  }
+  send(type, dst, payload) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify({ type, dst, payload })); }
+  close() { this.dead = true; clearTimeout(this.timer); clearInterval(this.beat); this.ws.close(); }
 }
 
-function setup(c) {
-  chan = c;
-  const tx = o => chan.readyState === 'open' && chan.send(JSON.stringify(o));
-  c.onopen = async () => {
-    $('steps').hidden = true; $('live').hidden = false; $('share').hidden = role !== 'host';
-    $('check').textContent = await checkNumber();
-    say(role === 'host' ? 'Connected. Press Share screen when the check number matches.' : 'Connected. Waiting for the other computer to share.');
-    statTimer = setInterval(async () => {
-      tx({ ping: performance.now() });
-      if (role !== 'view' || !pc) return;
-      const r = [...(await pc.getStats()).values()].find(s => s.type === 'inbound-rtp' && s.kind === 'video');
-      if (r && r.frameWidth) $('stats').textContent = `${r.frameWidth}×${r.frameHeight}, ${Math.round(r.framesPerSecond || 0)} fps, ${Math.round(lastPing)} ms network round trip`;
+/* Host */
+const H = { helper: null, allowed: false, games: [], id: null, sig: null, stream: null, pc: null, ctl: null, quality: 1080 };
+const tokenInUrl = new URLSearchParams(location.hash.slice(1)).get('k');
+const toHelper = o => H.helper && H.helper.readyState === 1 && H.helper.send(JSON.stringify(o));
+const controlOn = () => $('allow').checked && H.allowed && !!H.helper && surfaceOk();
+const surfaceOk = () => { const s = H.stream && H.stream.getVideoTracks()[0].getSettings().displaySurface; return !s || s === 'monitor'; };
+const toPlayer = o => H.ctl && H.ctl.readyState === 'open' && H.ctl.send(JSON.stringify(o));
+
+async function setHostCode(code) {
+  const online = !!H.sig;
+  H.id = await identity(code); $('hcode').textContent = pretty(code); $('wakeKey').textContent = H.id.wake;
+  if (online) { dropPlayer(); goOnline(); }
+}
+function helperText() {
+  $('askPerm').hidden = !H.helper || H.allowed;
+  $('helperLine').textContent = !H.helper ? 'The helper is not connected, so the other computer can only watch. Run pineapple_helper.py on this Mac to add controls and the game library.'
+    : H.allowed ? `The helper is running. ${H.games.length} ${H.games.length === 1 ? 'game' : 'games'} in the library.`
+      : 'The helper is running, but macOS is blocking control. Allow Terminal in Security & Privacy, under Accessibility, then restart the helper.';
+  $('allow').disabled = !H.helper || !H.allowed;
+  if ($('allow').disabled) $('allow').checked = false;
+  tellPlayer();
+}
+const tellPlayer = () => toPlayer({ hello: 1, control: controlOn(), games: controlOn() ? H.games : [] });
+
+function connectHelper() {
+  if (!tokenInUrl) return;
+  const ws = new WebSocket(`ws://${location.host}/ws?k=${tokenInUrl}`);
+  ws.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'hello') { H.helper = ws; H.allowed = m.allowed; H.games = m.games; if (!H.id || H.id.code !== m.code) await setHostCode(m.code); helperText(); if (H.ctl) toHelper({ t: 'viewer', on: true }); }
+    else if (m.t === 'launched') toPlayer({ note: m.ok ? `Opening ${m.name} on the host.` : `The host could not open ${m.name}.` });
+    else if (m.t === 'blocked') { $('allow').checked = false; tellPlayer(); toPlayer({ note: 'Control was stopped at the host.' }); hsay('Control stopped. Tick the box to allow it again.'); }
+  };
+  ws.onclose = () => { if (H.helper === ws) { H.helper = null; helperText(); } setTimeout(connectHelper, 3000); };
+}
+
+function dropPlayer(text) {
+  const pc = H.pc; H.pc = H.ctl = null;
+  if (pc) { pc.onconnectionstatechange = null; pc.close(); toHelper({ t: 'viewer', on: false }); }
+  $('banner').hidden = true; if (text) hsay(text);
+}
+
+function relay(e) {
+  let m; try { m = JSON.parse(e.data); } catch { return; }
+  if (!m || typeof m !== 'object') return;
+  if (m.ping !== undefined) return toPlayer({ pong: m.ping });
+  if (m.answer) return H.pc.setRemoteDescription({ type: 'answer', sdp: m.answer }).catch(() => {});
+  if (m.quality) return setQuality(m.quality);
+  if (!controlOn()) return;
+  if (m.up) toHelper({ t: 'release' });
+  else if (Number.isInteger(m.launch)) toHelper({ t: 'launch', id: m.launch });
+  else if (m.i && typeof m.i === 'object') toHelper({ t: 'in', e: m.i });
+}
+
+async function setQuality(q) {
+  if (![720, 1080, 1440].includes(q)) return;
+  H.quality = q; if (!H.stream) return;
+  const t = H.stream.getVideoTracks()[0];
+  await t.applyConstraints({ width: { max: Math.round(q * 16 / 9) }, height: { max: q }, frameRate: { ideal: 60, max: 60 } }).catch(() => {});
+  const s = H.pc && H.pc.getSenders().find(x => x.track && x.track.kind === 'video'); if (!s) return;
+  const p = s.getParameters(); if (!p.encodings || !p.encodings[0]) return;
+  p.encodings[0].maxBitrate = { 720: 5e6, 1080: 12e6, 1440: 24e6 }[q]; p.encodings[0].priority = 'high'; p.degradationPreference = 'maintain-framerate';
+  await s.setParameters(p).catch(() => {});
+}
+
+async function onOffer(payload, src) {
+  let o; try { o = await H.id.open('offer', payload); } catch { return; }
+  dropPlayer();
+  const pc = H.pc = makePc();
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'disconnected') toHelper({ t: 'release' });
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') dropPlayer('Online. Waiting for your other computer.');
+  };
+  pc.ondatachannel = ({ channel: c }) => {
+    c.onmessage = relay;
+    if (c.label !== 'ctl') return;
+    H.ctl = c;
+    c.onclose = () => { if (H.ctl === c) dropPlayer('Online. Waiting for your other computer.'); };
+    c.onopen = async () => {
+      toHelper({ t: 'viewer', on: true }); tellPlayer(); showBanner();
+      for (const t of H.stream.getTracks()) pc.addTrack(t, H.stream);
+      const tr = pc.getTransceivers().find(x => x.sender.track && x.sender.track.kind === 'video'), caps = RTCRtpSender.getCapabilities('video').codecs;
+      if (tr.setCodecPreferences) try { tr.setCodecPreferences([...caps].sort((a, b) => /h264/i.test(b.mimeType) - /h264/i.test(a.mimeType))); } catch {}
+      await pc.setLocalDescription(await pc.createOffer());
+      c.send(JSON.stringify({ offer: pc.localDescription.sdp }));
+      setQuality(H.quality);
+    };
+  };
+  await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
+  await pc.setLocalDescription(await pc.createAnswer());
+  await gathered(pc);
+  if (H.pc === pc) H.sig.send('ANSWER', src, await H.id.seal('answer', { sdp: pc.localDescription.sdp, nonce: o.nonce }));
+}
+function showBanner() { $('banner').hidden = !H.ctl; $('bannerText').textContent = controlOn() ? 'Your other computer is controlling this one.' : 'Your other computer is watching this screen.'; }
+function goOnline() {
+  if (H.sig) H.sig.close();
+  H.sig = new Signal(H.id.host, H.id.token, (ev, p, src) => {
+    if (ev === 'open') hsay(H.ctl ? 'Connected.' : 'Online. Waiting for your other computer.');
+    else if (ev === 'lost') { if (!H.ctl) hsay('Cannot reach the introduction server. Trying again…', true); }
+    else if (ev === 'offer' && p) onOffer(p, src).catch(e => hsay(e.message, true));
+  });
+}
+function stopHosting(text) {
+  dropPlayer(); if (H.sig) H.sig.close(); H.sig = null;
+  if (H.stream) H.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); H.stream = null;
+  $('start').hidden = false; $('stop').hidden = true; hsay(text || 'Stopped hosting.');
+}
+$('start').onclick = async () => {
+  try {
+    const pick = $('sound').value;
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 60 }, displaySurface: 'monitor', cursor: 'always' }, audio: pick === 'share' ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false, systemAudio: 'include' });
+    H.stream = s; s.getVideoTracks()[0].contentHint = 'motion';
+    s.getVideoTracks()[0].onended = () => stopHosting('Screen sharing ended. Start again to go back online.');
+    if (pick && pick !== 'share') { const a = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: pick }, channelCount: 2, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); s.addTrack(a.getAudioTracks()[0]); }
+    $('start').hidden = true; $('stop').hidden = false; hsay('Going online…'); goOnline();
+    if (!surfaceOk()) hsay('You shared a window or tab, so this is view only. Share the entire screen to allow control.', true);
+    else if (pick === 'share' && !s.getAudioTracks().length) hsay('Online, but Chrome did not give any sound.', true);
+  } catch (e) { if (H.stream) stopHosting(); hsay(e.name === 'NotAllowedError' ? 'Permission was not given, so nothing is shared. On a Mac, check Screen Recording in Security & Privacy.' : e.message, true); }
+};
+$('stop').onclick = () => stopHosting();
+$('kick').onclick = () => dropPlayer('Disconnected them. They can connect again while you host. Make a new code to block them.');
+$('allow').onchange = () => { toHelper({ t: $('allow').checked ? 'unblock' : 'release' }); tellPlayer(); showBanner(); };
+$('askPerm').onclick = () => toHelper({ t: 'ask' });
+$('showCode').onclick = () => { $('hcode').hidden = !$('hcode').hidden; $('showCode').textContent = $('hcode').hidden ? 'Show code' : 'Hide code'; };
+$('newCode').onclick = () => { if (!confirm('Make a new code? The old one stops working, and the check-in service needs the new wake key.')) return; if (H.helper) toHelper({ t: 'newcode' }); else { const c = makeCode(); store.set('hostcode', c); setHostCode(c); } };
+$('findSound').onclick = async () => {
+  try {
+    const probe = await navigator.mediaDevices.getUserMedia({ audio: true }); probe.getTracks().forEach(t => t.stop());
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default');
+    $('sound').length = 2; for (const d of list) $('sound').add(new Option(d.label || 'Audio input', d.deviceId));
+    const bh = list.find(d => /blackhole/i.test(d.label)); if (bh) $('sound').value = bh.deviceId;
+    hsay(bh ? 'Found BlackHole and picked it.' : 'Added your inputs. BlackHole is not installed, so these are microphones.');
+  } catch { hsay('Microphone permission is needed to list sound devices.', true); }
+};
+
+/* Player */
+const P = { sig: null, pc: null, ctl: null, mv: null, control: false, rtt: 0, pending: null, held: new Set(), run: 0 };
+const send = o => P.ctl && P.ctl.readyState === 'open' && P.ctl.send(JSON.stringify(o));
+const input = (i, fast) => { if (!P.control) return; const c = fast && P.mv && P.mv.readyState === 'open' ? P.mv : P.ctl; if (c && c.readyState === 'open') c.send(JSON.stringify({ i })); };
+function drawGames(list) {
+  $('library').hidden = !list.length; $('games').replaceChildren(...list.map((name, i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { if (P.ctl) { send({ launch: i }); $('stage').focus(); } else { P.pending = name; connect(); } }; return b; }));
+}
+function hangUp(text, bad) {
+  P.run++; clearInterval(P.tick); clearTimeout(P.giveUp); P.control = false; P.held.clear();
+  if (P.pc) { P.pc.onconnectionstatechange = null; P.pc.close(); } if (P.sig) P.sig.close();
+  P.pc = P.sig = P.ctl = P.mv = null; $('video').srcObject = null;
+  if (document.pointerLockElement) document.exitPointerLock(); if (document.fullscreenElement) document.exitFullscreen();
+  $('player').hidden = true; $('pair').hidden = false; $('connect').disabled = $('wake').disabled = false; $('cancel').hidden = true; $('stage').classList.remove('on');
+  if (text) psay(text, bad);
+}
+async function readCode() {
+  const c = clean($('code').value); if (!validCode(c)) throw Error('That pairing code does not look right. It has 20 letters and numbers.');
+  if ($('remember').checked) store.set('code', c); else store.del('code');
+  return identity(c);
+}
+async function connect(waitUntil = 0) {
+  let id; try { id = await readCode(); } catch (e) { P.pending = null; return psay(e.message, true); }
+  hangUp(); const run = P.run;
+  $('connect').disabled = $('wake').disabled = true; $('cancel').hidden = false;
+  if (!waitUntil) psay('Connecting…');
+  const pc = P.pc = makePc(), nonce = crypto.randomUUID();
+  const ctl = pc.createDataChannel('ctl'); P.mv = pc.createDataChannel('move', { ordered: false, maxRetransmits: 0 });
+  const fail = text => { if (run !== P.run) return; if (Date.now() < waitUntil) { hangUp(); const r = P.run; $('cancel').hidden = false; $('connect').disabled = $('wake').disabled = true; setTimeout(() => r === P.run && connect(waitUntil), 15000); } else { P.pending = null; hangUp(text, true); } };
+  let answered = false;
+  P.giveUp = setTimeout(() => fail(answered ? 'Found the host, but a direct connection failed. One of the networks may block it, which needs a TURN relay.' : 'The host did not answer. It may be asleep, not hosting, or using a different code.'), 15000);
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') (P.ctl ? hangUp('Connection lost.', true) : fail('Could not make a direct connection. One of the networks may block it, which needs a TURN relay.')); else if (pc.connectionState === 'disconnected' && P.ctl) psay('Connection is shaky…', true); else if (pc.connectionState === 'connected' && P.ctl) psay('Connected.'); };
+  pc.ontrack = e => { try { e.receiver.jitterBufferTarget = 0; } catch {} const v = $('video'); if (v.srcObject !== e.streams[0]) v.srcObject = e.streams[0]; v.play().catch(() => { v.muted = true; $('mute').setAttribute('aria-pressed', 'true'); v.play(); }); };
+  ctl.onopen = () => {
+    if (run !== P.run) return;
+    P.ctl = ctl; showPaired(); clearTimeout(P.giveUp); P.sig.close(); $('pair').hidden = true; $('player').hidden = false; psay('Connected.');
+    send({ quality: +$('quality').value }); $('stage').focus();
+    P.tick = setInterval(async () => {
+      send({ ping: performance.now() }); if (!P.pc) return;
+      const r = [...(await P.pc.getStats()).values()].find(s => s.type === 'inbound-rtp' && s.kind === 'video');
+      if (r && r.frameWidth) $('stats').textContent = `${r.frameWidth}×${r.frameHeight}, ${Math.round(r.framesPerSecond || 0)} fps, ${Math.round(P.rtt)} ms network round trip${P.control ? '' : '. View only'}`;
     }, 1000);
   };
-  c.onclose = () => { if (pc) { reset(); say('Disconnected.'); } };
-  c.onmessage = async e => {
+  ctl.onclose = () => { if (run === P.run) hangUp('The host disconnected.'); };
+  ctl.onmessage = async e => {
     const m = JSON.parse(e.data);
-    if (m.ping !== undefined) tx({ pong: m.ping });
-    else if (m.pong !== undefined) lastPing = performance.now() - m.pong;
-    else if (m.offer && role === 'view') {
+    if (m.pong !== undefined) P.rtt = performance.now() - m.pong;
+    else if (m.offer) {
       await pc.setRemoteDescription({ type: 'offer', sdp: m.offer });
-      await pc.setLocalDescription(await pc.createAnswer());
-      tx({ answer: pc.localDescription.sdp });
-    } else if (m.answer && role === 'host') await pc.setRemoteDescription({ type: 'answer', sdp: m.answer });
-    else if (m.stopped) { $('video').hidden = $('full').hidden = true; say('The other computer stopped sharing.'); }
+      const a = await pc.createAnswer(); a.sdp = a.sdp.replace(/(a=fmtp:111 [^\r\n]*)/, '$1;stereo=1;maxaveragebitrate=192000');
+      await pc.setLocalDescription(a); send({ answer: pc.localDescription.sdp });
+    } else if (m.hello) {
+      P.control = !!m.control; $('stage').classList.toggle('on', P.control); if (!P.control) P.held.clear();
+      if (m.control) { store.set('games', m.games); drawGames(m.games); const i = m.games.indexOf(P.pending); if (i >= 0) send({ launch: i }); }
+      else { drawGames([]); psay('Connected. The host has not allowed control, so this is view only.'); }
+      P.pending = null;
+    } else if (m.note) psay(String(m.note));
   };
+  await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+  if (run !== P.run) return;
+  const sealed = await id.seal('offer', { sdp: pc.localDescription.sdp, nonce });
+  P.sig = new Signal('pv' + hex(crypto.getRandomValues(new Uint8Array(16))), hex(crypto.getRandomValues(new Uint8Array(8))), async (ev, p) => {
+    if (run !== P.run) return;
+    if (ev === 'open' && !answered) P.sig.send('OFFER', id.host, sealed);
+    else if (ev === 'answer' && !answered) { try { const a = await id.open('answer', p); if (a.nonce !== nonce) return; answered = true; await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }); } catch {} }
+  });
 }
-
-async function checkNumber() {
-  const fps = [pc.localDescription.sdp, pc.remoteDescription.sdp].map(s => s.match(/a=fingerprint:sha-256 (\S+)/i)[1].toUpperCase()).sort().join();
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fps)));
-  return String((h[0] << 16 | h[1] << 8 | h[2]) % 1000000).padStart(6, '0').replace(/(...)/, '$1 ');
-}
-
-$('host').onclick = guard(async () => {
-  begin('host'); setup(pc.createDataChannel('link'));
-  await pc.setLocalDescription(await pc.createOffer());
-  $('steps').hidden = false; $('inLabel').textContent = '2. Paste the reply code from the other computer';
-  await showCode('1. Give this code to the other computer');
-  say('Send the code, then paste the reply.');
-});
-$('view').onclick = guard(async () => {
-  begin('view'); $('steps').hidden = false;
-  $('inLabel').textContent = '1. Paste the code from the sharing computer'; say('Waiting for a code.');
-});
-
-async function useCode(bytes) {
-  if (!pc) throw Error('Press Share or Watch first.');
-  const d = unpackSdp(bytes);
-  if (d.type !== (role === 'host' ? 'answer' : 'offer')) throw Error(role === 'host' ? 'That is your own code. Paste the reply from the other computer.' : 'That is a reply code. Paste the one from the sharing computer.');
-  if (pc.remoteDescription) throw Error('A code was already used. Refresh both pages to start over.');
-  await pc.setRemoteDescription(d);
-  $('inBox').hidden = true;
-  if (role === 'view') {
-    await pc.setLocalDescription(await pc.createAnswer());
-    await showCode('2. Send this reply back to the sharing computer');
-    say('Send the reply back. This connects by itself.');
-  } else say('Connecting…');
-}
-$('useCode').onclick = guard(() => useCode(fromText($('codeIn').value)));
-$('copy').onclick = guard(async () => { $('codeOut').select(); await navigator.clipboard.writeText($('codeOut').value); say('Copied.'); });
-$('end').onclick = () => { reset(); say('Disconnected.'); };
-$('full').onclick = () => { const v = $('video'); (v.requestFullscreen || v.webkitEnterFullscreen).call(v); };
-
-$('share').onclick = guard(async () => {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) throw Error('This browser cannot share its screen from here.');
-  const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 60 } }, audio: false });
-  const t = s.getVideoTracks()[0]; t.contentHint = 'motion';
-  const sender = pc.addTrack(t, s);
-  $('share').disabled = true;
-  t.onended = async () => {
-    $('share').disabled = false; if (!pc || !chan) return;
-    pc.removeTrack(sender); chan.send('{"stopped":1}'); say('Stopped sharing.');
-  };
-  await pc.setLocalDescription(await pc.createOffer());
-  chan.send(JSON.stringify({ offer: pc.localDescription.sdp }));
-  const p = sender.getParameters();
-  if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 12e6; p.degradationPreference = 'maintain-framerate'; sender.setParameters(p).catch(() => {}); }
-  say('Sharing your screen.');
-});
-
-let ac, mic, lastSent = '', analyser;
-const ssay = (t, bad) => { $('sstatus').textContent = t; $('sstatus').classList.toggle('bad', !!bad); };
-const audio = async () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); return ac; };
-const note = (who, t) => { const li = document.createElement('li'); li.textContent = who + ': ' + t; $('log').prepend(li); };
-
-async function sing(bytes) {
-  const a = await audio(), x = encodeSound(bytes, a.sampleRate), b = a.createBuffer(1, x.length, a.sampleRate);
-  b.copyToChannel(x, 0); lastSent = bytes.join();
-  const n = a.createBufferSource(); n.buffer = b; n.connect(a.destination);
-  $('send').disabled = $('singCode').disabled = true;
-  ssay(`Sending ${bytes.length} bytes, ${b.duration.toFixed(1)} seconds…`);
-  n.onended = () => { $('send').disabled = $('singCode').disabled = false; ssay('Sent.'); };
-  n.start();
-}
-async function heard(d) {
-  const own = d.join() === lastSent;
-  if (d[0] === 0x51 || d[0] === 0x52) {
-    if (own) return note('This computer', 'heard its own connection code');
-    note('Received', 'connection code');
-    if (pc && !pc.remoteDescription) guard(() => useCode(d))();
-    return;
-  }
-  note(own ? 'This computer heard itself' : 'Received', new TextDecoder().decode(d));
-}
-$('send').onclick = () => {
-  const b = new TextEncoder().encode($('msg').value);
-  if (!b.length || b.length > 200) return ssay('Type a message of up to 200 bytes.', true);
-  sing(b).catch(e => ssay(e.message, true));
-};
-$('singCode').onclick = () => sing(codeBytes).catch(e => ssay(e.message, true));
-$('listen').onclick = async () => {
-  if (mic) { mic.getTracks().forEach(t => t.stop()); mic.off(); mic = null; $('listen').textContent = 'Start listening'; return ssay('Microphone is off.'); }
+$('connect').onclick = () => connect();
+$('cancel').onclick = () => { P.pending = null; hangUp('Cancelled.'); };
+$('leave').onclick = () => hangUp('Disconnected.');
+$('wake').onclick = async () => {
   try {
-    const a = await audio();
-    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const src = a.createMediaStreamSource(s), node = a.createScriptProcessor(4096, 1, 1);
-    const dec = new SoundDecoder(a.sampleRate, heard, () => ssay('Heard something, but it was garbled. Move closer or turn the volume up.', true));
-    node.onaudioprocess = e => dec.push(e.inputBuffer.getChannelData(0));
-    analyser = a.createAnalyser(); analyser.fftSize = 2048;
-    src.connect(analyser); src.connect(node); node.connect(a.destination);
-    mic = s; mic.off = () => { src.disconnect(); node.disconnect(); };
-    $('listen').textContent = 'Stop listening'; ssay('Listening.'); draw();
-  } catch (e) { ssay(e.name === 'NotAllowedError' ? 'Microphone permission was not given.' : 'Microphone unavailable: ' + e.message, true); }
+    const id = await readCode(), stamp = Math.floor(Date.now() / 1000);
+    const k = await crypto.subtle.importKey('raw', enc.encode(id.wake), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const r = await fetch('https://ntfy.sh/pl-' + (await sha('pl-topic|' + id.wake)).slice(0, 32), { method: 'POST', body: `${stamp}.${hex(await crypto.subtle.sign('HMAC', k, enc.encode('wake|' + stamp)))}` });
+    if (!r.ok) throw Error('The wake message could not be sent. Try again in a minute.');
+    psay('Wake request sent. The host sees it at its next check-in. This page keeps trying to connect.'); connect(Date.now() + 40 * 60000);
+  } catch (e) { psay(e instanceof TypeError ? 'The wake message could not be sent. Check your internet.' : e.message, true); }
 };
-function draw() {
-  const c = $('scope'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-  if (!mic) return;
-  const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d);
-  const hz = ac.sampleRate / analyser.fftSize, a = Math.floor(1300 / hz), n = Math.ceil(2800 / hz);
-  g.fillStyle = '#ffc83d';
-  for (let i = 0; i < n; i++) { const h = d[a + i] / 255 * c.height; g.fillRect(i * c.width / n, c.height - h, c.width / n - 1, h); }
-  requestAnimationFrame(draw);
+
+const stage = $('stage'), locked = () => document.pointerLockElement === stage;
+function spot(e) {
+  const v = $('video'), r = v.getBoundingClientRect(); if (!v.videoWidth) return null;
+  const s = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), w = v.videoWidth * s, h = v.videoHeight * s;
+  const f = n => Math.min(1, Math.max(0, +n.toFixed(5)));
+  return [f((e.clientX - r.left - (r.width - w) / 2) / w), f((e.clientY - r.top - (r.height - h) / 2) / h)];
 }
+const releaseAll = () => { P.held.clear(); send({ up: 1 }); };
+stage.addEventListener('keydown', e => { if (!P.control) return; e.preventDefault(); if (e.repeat || !e.code) return; P.held.add(e.code); input({ k: e.code, d: 1 }); });
+stage.addEventListener('keyup', e => {
+  if (!P.control) return; e.preventDefault(); P.held.delete(e.code); input({ k: e.code, d: 0 });
+  if (e.code.startsWith('Meta')) for (const k of [...P.held]) if (!/^(Shift|Alt|Control|Meta)/.test(k)) { P.held.delete(k); input({ k, d: 0 }); }
+});
+stage.addEventListener('mousemove', e => { if (locked()) input({ r: [e.movementX, e.movementY] }, true); else { const p = spot(e); if (p) input({ m: p }, true); } });
+stage.addEventListener('mousedown', e => {
+  stage.focus(); if (!P.control || e.button > 2) return; e.preventDefault();
+  if ($('look').getAttribute('aria-pressed') === 'true' && !locked()) return lock();
+  input({ b: [0, 2, 1][e.button], d: 1, n: Math.min(3, e.detail || 1), at: locked() ? null : spot(e) });
+});
+addEventListener('mouseup', e => { if (P.control && e.button <= 2) input({ b: [0, 2, 1][e.button], d: 0, n: Math.min(3, e.detail || 1), at: locked() || !stage.contains(e.target) ? null : spot(e) }); });
+stage.addEventListener('wheel', e => { if (!P.control) return; e.preventDefault(); const u = e.deltaMode === 1 ? 16 : 1; input({ w: [e.deltaX * u, e.deltaY * u] }); }, { passive: false });
+stage.addEventListener('contextmenu', e => P.control && e.preventDefault());
+stage.addEventListener('blur', releaseAll); addEventListener('blur', releaseAll);
+async function lock() { try { await stage.requestPointerLock({ unadjustedMovement: true }); } catch { try { await stage.requestPointerLock(); } catch {} } }
+$('look').onclick = () => { const on = $('look').getAttribute('aria-pressed') !== 'true'; $('look').setAttribute('aria-pressed', on); stage.focus(); if (on) { lock(); psay('Mouse look is on. Press Esc to get your mouse back, and click the picture to continue.'); } else { psay('Mouse look is off.'); if (locked()) document.exitPointerLock(); } };
+$('esc').onclick = () => { input({ k: 'Escape', d: 1 }); setTimeout(() => input({ k: 'Escape', d: 0 }), 60); stage.focus(); };
+$('full').onclick = async () => { try { await stage.requestFullscreen(); if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); } catch {} stage.focus(); if ($('look').getAttribute('aria-pressed') === 'true') lock(); };
+$('quality').onchange = () => { send({ quality: +$('quality').value }); stage.focus(); };
+$('mute').onclick = () => { const v = $('video'); v.muted = !v.muted; $('mute').setAttribute('aria-pressed', v.muted); };
+
+/* Page */
+const HOME = location.protocol === 'https:' ? location.origin + location.pathname : 'https://yijianxiao2023-netizen.github.io/pineapple-link/';
+$('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(HOME + '#pair=' + H.id.code); $('linkNote').textContent = 'Copied. Send it to yourself and open it on the other computer.'; } catch { $('linkNote').textContent = 'Could not copy. Use Show code instead.'; } };
+function showPaired() { const on = !!store.get('code'); $('paired').hidden = !on; $('codeBox').hidden = on; }
+$('unpair').onclick = () => { store.del('code'); store.del('games'); $('code').value = ''; drawGames([]); showPaired(); psay(''); };
+function takePair() {
+  const c = clean(new URLSearchParams(location.hash.slice(1)).get('pair') || ''); if (!validCode(c)) return;
+  history.replaceState(null, '', location.pathname);
+  const old = store.get('code'); if (old && old !== c && !confirm('Pair with this new host? It replaces the one saved here.')) return;
+  if (old !== c) store.del('games'); store.set('code', c); $('code').value = pretty(c); drawGames(store.get('games', [])); showPaired(); tab(false); psay('Paired with your host.');
+}
+addEventListener('hashchange', takePair);
+function tab(host) { $('playView').hidden = host; $('hostView').hidden = !host; $('tabPlay').setAttribute('aria-pressed', !host); $('tabHost').setAttribute('aria-pressed', host); }
+$('tabPlay').onclick = () => tab(false); $('tabHost').onclick = () => tab(true);
+$('saveNet').onclick = () => { const s = $('signal').value.trim().replace(/\/+$/, ''); if (s && !/^wss?:\/\//.test(s)) return $('netSaved').textContent = 'The server address starts with wss://'; store.set('net', { signal: s, turn: $('turn').value.trim(), user: $('turnUser').value, pass: $('turnPass').value }); $('netSaved').textContent = 'Saved. Used for the next connection.'; };
+(async () => {
+  const n = net(); $('signal').value = n.signal || ''; $('turn').value = n.turn || ''; $('turnUser').value = n.user || ''; $('turnPass').value = n.pass || '';
+  const c = store.get('code'); if (c) { $('code').value = pretty(c); drawGames(store.get('games', [])); }
+  helperText(); tab(!!tokenInUrl); showPaired(); takePair();
+  if (tokenInUrl) connectHelper(); else { let h = store.get('hostcode'); if (!h) store.set('hostcode', h = makeCode()); await setHostCode(h); }
+})();
 </script>
 </body>
 </html>
