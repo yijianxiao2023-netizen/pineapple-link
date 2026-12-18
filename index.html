@@ -288,7 +288,7 @@ $('start').onclick = async () => {
 };
 $('stop').onclick = () => stopHosting();
 $('kick').onclick = () => dropPlayer('Disconnected them. They can connect again while you host. Make a new code to block them.');
-$('allow').onchange = () => { toHelper({ t: $('allow').checked ? 'unblock' : 'release' }); tellPlayer(); showBanner(); };
+$('allow').onchange = () => { toHelper({ t: $('allow').checked ? 'unblock' : 'release' }); tellPlayer(); showBanner(); if (H.sig) hsay($('allow').checked ? 'Online. Control is allowed.' : 'Online. The other computer can only watch.'); };
 $('askPerm').onclick = () => toHelper({ t: 'ask' });
 $('showCode').onclick = () => { $('hcode').hidden = !$('hcode').hidden; $('showCode').textContent = $('hcode').hidden ? 'Show code' : 'Hide code'; };
 $('newCode').onclick = () => { if (!confirm('Make a new code? The old one stops working, and the check-in service needs the new wake key.')) return; if (H.helper) toHelper({ t: 'newcode' }); else { const c = makeCode(); store.set('hostcode', c); setHostCode(c); } };
